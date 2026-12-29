@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}{{ it.title }}{% endblock %}
+{% block body %}
+<div class="split item">
+  <div>
+    <div class="pic big c-{{ it.category }}">{% if it.image %}<img src="{{ url_for('upload', name=it.image) }}" alt="{{ it.title }}">{% else %}{{ icon(it.category) }}{% endif %}</div>
+    <h2>Описание</h2>
+    <p class="pre">{{ it.description }}</p>
+    <h2>Отзывы о продавце</h2>
+    {% for r in reviews %}<div class="row"><div><b>{{ '★' * r.rating }}</b> {{ r.username }}<p class="pre">{{ r.body }}</p></div></div>
+    {% else %}<p class="muted">Отзывов пока нет.</p>{% endfor %}
+  </div>
+  <aside class="box">
+    <a class="tag" href="{{ url_for('index', cat=it.category) }}">{{ CATEGORIES[it.category][0] }}</a>
+    <h1>{{ it.title }}</h1>
+    <div class="price xl">{{ it.price|tg }}</div>
+    <p class="muted">Продавец <b>{{ it.username }}</b> · {% if it.reviews %}★ {{ '%.1f'|format(it.rating) }} ({{ it.reviews }}){% else %}пока без отзывов{% endif %} · в наличии {{ it.stock }}</p>
+    {% if me and me.id == it.seller_id %}
+      <a class="btn wide" href="{{ url_for('sell', lid=it.id) }}">Изменить</a>
+      <p class="muted">С продажи получишь {{ (it.price - it.price * FEE // 100)|tg }} (комиссия {{ FEE }}%).</p>
+    {% elif it.stock < 1 or it.status != 'active' %}
+      <p class="flash err">Сейчас не продаётся</p>
+    {% elif not me %}
+      <a class="btn wide" href="{{ url_for('login') }}">Войти и купить</a>
+    {% else %}
+      <form method="post" action="{{ url_for('buy', lid=it.id) }}" data-confirm="Купить за {{ it.price|tg }}? Деньги замёрзнут до подтверждения.">
+        <input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="price" value="{{ it.price }}">
+        <label>Твой ник в Roblox<input name="buyer_nick" required minlength="3" maxlength="30" value="{{ me.roblox_nick }}"></label>
+        {% if me.balance >= it.price %}<button class="btn wide">Купить безопасно</button>
+        {% else %}<a class="btn wide" href="{{ url_for('wallet') }}">Пополнить на {{ (it.price - me.balance)|tg }}</a>{% endif %}
+      </form>
+    {% endif %}
+    {% if me and (me.id == it.seller_id or me.is_admin) and it.status == 'active' %}
+    <form method="post" action="{{ url_for('remove', lid=it.id) }}" data-confirm="Снять товар с продажи?">
+      <input type="hidden" name="csrf" value="{{ csrf() }}"><button class="btn ghost wide">Снять с продажи</button>
+    </form>{% endif %}
+    <p class="safe">🔒 Не переводи деньги напрямую продавцу: тогда площадка не сможет помочь.</p>
+  </aside>
+</div>
+{% endblock %}

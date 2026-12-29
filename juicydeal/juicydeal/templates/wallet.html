@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Кошелёк{% endblock %}
+{% block body %}
+<div class="stats">
+  <div class="stat mango"><small>Доступно</small><b>{{ me.balance|tg }}</b></div>
+  <div class="stat"><small>Заморожено в покупках</small><b>{{ frozen|tg }}</b></div>
+</div>
+<div class="two">
+  <section class="box">
+    <h2>Пополнить</h2>
+    {% if payment_info %}
+    <p class="safe pre">{{ payment_info }}</p>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="action" value="topup">
+      <label>Сколько перевёл, ₸<input name="amount" inputmode="numeric" required></label>
+      <label>От кого и когда (или номер чека)<input name="note" required maxlength="200"></label>
+      <button class="btn wide">Я перевёл</button>
+    </form>
+    {% else %}<p class="muted">Пополнение пока не открыто: администратор ещё не указал реквизиты.</p>{% endif %}
+  </section>
+  <section class="box">
+    <h2>Вывести</h2>
+    <form method="post" data-confirm="Создать заявку на вывод?"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="action" value="withdraw">
+      <label>Сумма, ₸ (от 500)<input name="amount" inputmode="numeric" required></label>
+      <label>Номер Kaspi и имя получателя<input name="details" required maxlength="120"></label>
+      <button class="btn wide ghost">Вывести</button>
+    </form>
+  </section>
+</div>
+{% set st = {'pending':'на проверке','approved':'зачислено','rejected':'отклонено','paid':'отправлено'} %}
+{% if topups or withdrawals %}<h2>Заявки</h2>
+{% for t in topups %}<div class="row"><div><b>Пополнение {{ t.amount|tg }}</b><small>{{ t.created_at|when }}</small></div><span>{{ st[t.status] }}</span></div>{% endfor %}
+{% for w in withdrawals %}<div class="row"><div><b>Вывод {{ w.amount|tg }}</b><small>{{ w.created_at|when }}</small></div><span>{{ st[w.status] }}</span></div>{% endfor %}
+{% endif %}
+<h2>История</h2>
+{% for h in history %}<div class="row"><div><b>{{ KINDS[h.kind] }}{% if h.order_id %} · заказ №{{ h.order_id }}{% endif %}</b><small>{{ h.created_at|when }}</small></div><b class="{{ 'plus-sum' if h.amount > 0 }}">{{ '+' if h.amount > 0 }}{{ h.amount|tg }}</b></div>
+{% else %}<p class="muted">Операций пока не было.</p>{% endfor %}
+{% endblock %}

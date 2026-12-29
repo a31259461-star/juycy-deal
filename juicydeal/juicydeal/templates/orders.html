@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Мои сделки{% endblock %}
+{% macro list(items) %}
+  {% for o in items %}<a class="row" href="{{ url_for('order', oid=o.id) }}"><div><b>№{{ o.id }} · {{ o.title }}</b><small>{{ o.created_at|when }}</small></div><div class="right"><b>{{ o.price|tg }}</b><span class="status s-{{ o.status }}">{{ STATUSES[o.status] }}</span></div></a>
+  {% else %}<p class="muted">Пока ничего.</p>{% endfor %}
+{% endmacro %}
+{% block body %}
+<h1>Мои сделки</h1>
+<h2>Покупки</h2>{{ list(bought) }}
+<h2>Продажи</h2>{{ list(sold) }}
+<h2>Мои товары</h2>
+{% for l in mine %}<a class="row" href="{{ url_for('item', lid=l.id) }}"><div><b>{{ l.title }}</b><small>осталось {{ l.stock }}</small></div><b>{{ l.price|tg }}</b></a>
+{% else %}<p class="muted">Ты ещё ничего не выставлял.</p>{% endfor %}
+{% endblock %}

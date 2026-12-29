@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Juicy Deal{% endblock %} · товары Blox Fruits</title>
+<meta name="theme-color" content="#FFF4E4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="{{ url_for('index') }}"><span class="drop"></span>Juicy<b>Deal</b></a>
+  <nav>
+    <a href="{{ url_for('index') }}">Рынок</a>
+    {% if me %}
+      <a href="{{ url_for('orders') }}">Сделки</a>
+      <a href="{{ url_for('profile') }}">{{ me.username }}{% if unread %}<i class="dot">{{ unread }}</i>{% endif %}</a>
+      {% if me.is_admin %}<a href="{{ url_for('admin') }}">Админка</a>{% endif %}
+      <a class="chip" href="{{ url_for('wallet') }}">{{ me.balance|tg }}</a>
+      <a class="btn small" href="{{ url_for('sell') }}">Продать</a>
+    {% else %}
+      <a href="{{ url_for('login') }}">Войти</a>
+      <a class="btn small" href="{{ url_for('register') }}">Регистрация</a>
+    {% endif %}
+  </nav>
+</header>
+<main>
+  {% for kind, text in get_flashed_messages(with_categories=true) %}<div class="flash {{ kind }}" role="status">{{ text }}</div>{% endfor %}
+  {% block body %}{% endblock %}
+</main>
+<footer>
+  <a href="{{ url_for('rules') }}">Правила и безопасность</a>
+  {% if SUPPORT %}<span>Поддержка: {{ SUPPORT }}</span>{% endif %}
+  <span>Juicy Deal не связан с Roblox и разработчиками Blox Fruits.</span>
+</footer>
+<nav class="tabbar">
+  <a href="{{ url_for('index') }}">Рынок</a>
+  <a href="{{ url_for('orders') if me else url_for('login') }}">Сделки</a>
+  <a class="plus" href="{{ url_for('sell') }}">+ Продать</a>
+  <a href="{{ url_for('wallet') if me else url_for('login') }}">Кошелёк</a>
+  <a href="{{ url_for('profile') if me else url_for('login') }}">Профиль{% if unread %}<i class="dot">{{ unread }}</i>{% endif %}</a>
+</nav>
+<script>
+// защита от двойного нажатия и подтверждение денежных действий
+document.addEventListener('submit', e => {
+  const f = e.target, ask = f.dataset.confirm;
+  if (ask && !confirm(ask)) return e.preventDefault();
+  if (f.method === 'post') setTimeout(() => f.querySelectorAll('button').forEach(b => b.disabled = true));
+});
+window.addEventListener('pageshow', () => document.querySelectorAll('button').forEach(b => b.disabled = false));
+</script>
+{% block script %}{% endblock %}
+</body>
+</html>

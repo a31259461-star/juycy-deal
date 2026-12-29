@@ -1,0 +1,12 @@
+{% macro icon(k) -%}
+<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+{%- if k=='fruit' %}<circle cx="24" cy="28" r="14"/><path d="M24 14c0-5 3-8 8-9M24 14c-3-4-7-5-11-4 1 4 5 6 11 4"/>
+{%- elif k=='perm' %}<path d="M24 5l5.6 11.6L42 18.4l-9 8.8 2.2 12.6L24 34l-11.2 5.8L15 27.2l-9-8.8 12.4-1.8z"/>
+{%- elif k=='boost' %}<path d="M10 25l14-14 14 14M10 39l14-14 14 14"/>
+{%- elif k=='raid' %}<path d="M27 4L11 27h11l-2 17 17-24H26z"/>
+{%- elif k=='account' %}<circle cx="24" cy="16" r="9"/><path d="M8 42c2-10 9-14 16-14s14 4 16 14"/>
+{%- elif k=='pass' %}<path d="M7 19h34v7H7zM11 26v16h26V26M24 19v23M24 19c-9 0-13-10-6-11 4 0 6 6 6 11 0-5 2-11 6-11 7 1 3 11-6 11"/>
+{%- elif k=='items' %}<path d="M40 8L18 30M40 8l-10 2-18 18M40 8l-2 10-18 18M9 27l12 12M14 34l-8 8"/>
+{%- else %}<circle cx="11" cy="24" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="37" cy="24" r="3"/>
+{%- endif %}</svg>
+{%- endmacro %}

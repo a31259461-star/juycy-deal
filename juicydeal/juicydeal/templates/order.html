@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Заказ №{{ o.id }}{% endblock %}
+{% macro form(action, label, cls='', ask='') %}
+<form method="post" action="{{ url_for('act', oid=o.id, action=action) }}" {% if ask %}data-confirm="{{ ask }}"{% endif %}>
+  <input type="hidden" name="csrf" value="{{ csrf() }}"><button class="btn wide {{ cls }}">{{ label }}</button>
+</form>
+{% endmacro %}
+{% block body %}
+{% set open = o.status in ('paid','delivered','dispute') %}
+<div class="split">
+  <aside class="box">
+    <span class="status s-{{ o.status }}">{{ STATUSES[o.status] }}</span>
+    <h1>Заказ №{{ o.id }}</h1>
+    <p><a href="{{ url_for('item', lid=o.listing_id) }}">{{ o.title }}</a></p>
+    <div class="price xl">{{ o.price|tg }}</div>
+    <p class="muted">Покупатель <b>{{ o.buyer }}</b> (Roblox: <b>{{ o.buyer_nick }}</b>)<br>Продавец <b>{{ o.seller }}</b><br>Создан {{ o.created_at|when }}{% if me.id == o.seller_id %}<br>Ты получишь {{ (o.price - o.fee)|tg }}{% endif %}</p>
+    {% if o.dispute_reason %}<p class="safe"><b>Причина спора:</b> {{ o.dispute_reason }}{% if o.resolution %}<br><b>Решение:</b> {{ o.resolution }}{% endif %}</p>{% endif %}
+
+    {% if me.id == o.buyer_id and open %}
+      {{ form('confirm', '✓ Товар пришёл', 'leaf', 'Точно получил товар? Деньги уйдут продавцу, вернуть их будет нельзя.') }}
+    {% endif %}
+    {% if me.id == o.seller_id and o.status == 'paid' %}{{ form('delivered', 'Я передал товар') }}{% endif %}
+    {% if me.id == o.seller_id and open %}{{ form('cancel', 'Отменить и вернуть деньги', 'ghost', 'Отменить заказ? Покупателю вернётся вся сумма.') }}{% endif %}
+    {% if me.id in (o.buyer_id, o.seller_id) and o.status in ('paid','delivered') %}
+    <details><summary>Есть проблема? Позвать администрацию</summary>
+      <form method="post" action="{{ url_for('act', oid=o.id, action='dispute') }}">
+        <input type="hidden" name="csrf" value="{{ csrf() }}">
+        <textarea name="reason" required minlength="10" maxlength="1000" rows="3" placeholder="Что случилось?"></textarea>
+        <button class="btn danger wide">Открыть спор</button>
+      </form>
+    </details>{% endif %}
+    {% if me.is_admin and o.status == 'dispute' and me.id not in (o.buyer_id, o.seller_id) %}
+    <form method="post" action="{{ url_for('act', oid=o.id, action='resolve') }}" data-confirm="Решение окончательное. Выполнить?">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <h2>Решение админа</h2>
+      <textarea name="comment" required minlength="5" rows="3" placeholder="Почему такое решение"></textarea>
+      <button class="btn wide" name="winner" value="buyer">Вернуть покупателю</button>
+      <button class="btn leaf wide" name="winner" value="seller">Отдать продавцу</button>
+    </form>{% endif %}
+    {% if me.id == o.buyer_id and o.status == 'completed' and not review %}
+    <form method="post" action="{{ url_for('act', oid=o.id, action='review') }}">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <label>Оценка<select name="rating">{% for n in (5,4,3,2,1) %}<option value="{{ n }}">{{ '★' * n }}</option>{% endfor %}</select></label>
+      <textarea name="body" maxlength="600" rows="3" placeholder="Как прошла сделка?"></textarea>
+      <button class="btn wide">Оставить отзыв</button>
+    </form>{% endif %}
+  </aside>
+
+  <section class="box chat">
+    <h2>Чат заказа</h2>
+    <div id="log" aria-live="polite">
+      {% for m in msgs %}
+      <div class="msg {{ 'sys' if m.user_id is none else 'mine' if m.user_id == me.id else '' }}" data-id="{{ m.id }}">
+        {% if m.user_id is not none %}<small>{{ m.username }}{{ ' · админ' if m.is_admin }} · {{ m.created_at|when }}</small>{% endif %}<span class="pre">{{ m.body }}</span>
+      </div>{% endfor %}
+    </div>
+    <form method="post" action="{{ url_for('act', oid=o.id, action='message') }}" class="send">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <input name="body" required maxlength="1500" placeholder="Сообщение" autocomplete="off">
+      <button class="btn small">Отправить</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block script %}<script>
+const log = document.getElementById('log');
+log.scrollTop = log.scrollHeight;
+setInterval(async () => {
+  if (document.hidden) return;
+  const last = log.lastElementChild ? log.lastElementChild.dataset.id : 0;
+  const r = await fetch(`{{ url_for('poll', oid=o.id) }}?after=${last}`).catch(() => null);
+  if (!r || !r.ok) return;
+  const data = await r.json();
+  for (const m of data.messages) {
+    if (log.querySelector(`[data-id="${m.id}"]`)) continue;
+    const d = document.createElement('div');
+    d.className = 'msg ' + (!m.who ? 'sys' : m.mine ? 'mine' : ''); d.dataset.id = m.id;
+    if (m.who) { const s = document.createElement('small'); s.textContent = `${m.who} · ${m.at}`; d.append(s); }
+    const t = document.createElement('span'); t.className = 'pre'; t.textContent = m.body; d.append(t);
+    log.append(d); log.scrollTop = log.scrollHeight;
+  }
+  // статус изменился: обновить кнопки, но не стирать то, что человек печатает
+  const typing = [...document.querySelectorAll('input:not([type=hidden]),textarea')].some(x => x.value);
+  if (data.status !== "{{ o.status }}" && !typing) location.reload();
+}, 5000);
+</script>{% endblock %}

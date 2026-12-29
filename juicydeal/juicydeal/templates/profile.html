@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Профиль{% endblock %}
+{% block body %}
+<h1>{{ me.username }}</h1>
+{% if me.is_admin %}<a class="btn" href="{{ url_for('admin') }}">Открыть админку</a>{% endif %}
+<div class="two">
+  <section class="box">
+    <h2>Настройки</h2>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="action" value="nick">
+      <label>Ник в Roblox<input name="roblox_nick" maxlength="30" value="{{ me.roblox_nick }}"></label><button class="btn small">Сохранить</button></form>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="action" value="telegram">
+      <p>Telegram: <b>{{ 'подключён' if me.tg_chat_id else 'не подключён' }}</b></p><button class="btn small ghost">Подключить Telegram</button></form>
+    <details><summary>Сменить пароль</summary><form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="action" value="password">
+      <label>Старый<input type="password" name="old" required></label><label>Новый<input type="password" name="new" required minlength="8"></label><button class="btn small">Сменить</button></form></details>
+    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="btn small ghost">Выйти</button></form>
+  </section>
+  <section>
+    <h2>Уведомления</h2>
+    {% for n in notes %}<a class="row {{ 'new' if not n.is_read }}" href="{{ n.link }}"><div><b>{{ n.text }}</b><small>{{ n.created_at|when }}</small></div></a>
+    {% else %}<p class="muted">Тихо.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

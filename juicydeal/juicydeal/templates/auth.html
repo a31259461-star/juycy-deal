@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Регистрация' if register else 'Вход' }}{% endblock %}
+{% block body %}
+<div class="narrow box">
+  <h1>{{ 'Регистрация' if register else 'Вход' }}</h1>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Ник на сайте<input name="username" required minlength="3" maxlength="20" autocomplete="username"></label>
+    <label>Пароль<input type="password" name="password" required minlength="8" autocomplete="{{ 'new-password' if register else 'current-password' }}"></label>
+    {% if register %}<p class="muted">Не используй пароль от Roblox.</p>
+    <label class="check"><input type="checkbox" name="agree" required> Принимаю <a href="{{ url_for('rules') }}">правила</a></label>{% endif %}
+    <button class="btn wide">{{ 'Создать аккаунт' if register else 'Войти' }}</button>
+  </form>
+  <p><a href="{{ url_for('login') if register else url_for('register') }}">{{ 'Уже есть аккаунт' if register else 'Создать аккаунт' }}</a></p>
+</div>
+{% endblock %}

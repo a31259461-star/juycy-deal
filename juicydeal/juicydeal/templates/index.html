@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block body %}
+{% if not cat and not q and page == 1 %}
+<section class="hero">
+  <div>
+    <h1>Сочные сделки по Blox Fruits</h1>
+    <p>Фрукты, перманенты, буст и аккаунты. Деньги лежат на площадке, пока ты не подтвердишь, что товар пришёл.</p>
+    <a class="btn" href="#market">Смотреть товары</a>
+    <a class="btn ghost" href="{{ url_for('sell') }}">Начать продавать</a>
+  </div>
+  <ol class="steps">
+    <li><b>Оплати</b>Деньги замораживаются</li>
+    <li><b>Получи</b>Продавец передаёт товар</li>
+    <li><b>Подтверди</b>Только тогда продавцу придут деньги</li>
+  </ol>
+</section>
+{% endif %}
+
+<div class="cats" id="market">
+  <a href="{{ url_for('index') }}#market" class="cat {{ 'on' if not cat }}">{{ icon('other') }}<span>Всё</span></a>
+  {% for k, v in CATEGORIES.items() %}
+  <a href="{{ url_for('index', cat=k) }}#market" class="cat c-{{ k }} {{ 'on' if cat == k }}">{{ icon(k) }}<span>{{ v[0] }}</span></a>
+  {% endfor %}
+</div>
+
+<form class="search" action="{{ url_for('index') }}#market">
+  {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
+  <input name="q" value="{{ q }}" placeholder="Найти: Kitsune, Leopard, V4…" aria-label="Поиск">
+  <select name="sort" aria-label="Сортировка" onchange="this.form.submit()">
+    {% for k, n in [('new','Новые'),('cheap','Дешевле'),('expensive','Дороже'),('rating','По рейтингу')] %}
+    <option value="{{ k }}" {{ 'selected' if sort == k }}>{{ n }}</option>{% endfor %}
+  </select>
+  <button class="btn small">Найти</button>
+</form>
+
+<h2>{{ CATEGORIES[cat][0] if cat in CATEGORIES else 'Свежее на прилавке' }}</h2>
+{% if items %}
+<div class="grid">
+  {% for it in items %}
+  <a class="card" href="{{ url_for('item', lid=it.id) }}">
+    <div class="pic c-{{ it.category }}">{% if it.image %}<img src="{{ url_for('upload', name=it.image) }}" alt="" loading="lazy">{% else %}{{ icon(it.category) }}{% endif %}</div>
+    <div class="info">
+      <strong class="price">{{ it.price|tg }}</strong>
+      <span class="name">{{ it.title }}</span>
+      <small>{{ it.username }} · {% if it.reviews %}★ {{ '%.1f'|format(it.rating) }} ({{ it.reviews }}){% else %}новый продавец{% endif %}</small>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+<div class="pages">
+  {% if page > 1 %}<a class="btn ghost small" href="{{ url_for('index', cat=cat, q=q, sort=sort, page=page-1) }}">← Назад</a>{% endif %}
+  {% if more %}<a class="btn ghost small" href="{{ url_for('index', cat=cat, q=q, sort=sort, page=page+1) }}">Дальше →</a>{% endif %}
+</div>
+{% else %}
+<div class="empty">Здесь пока пусто.<br><a class="btn" href="{{ url_for('sell') }}">Выставить первый товар</a></div>
+{% endif %}
+{% endblock %}

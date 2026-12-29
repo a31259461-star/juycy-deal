@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Изменить товар' if it else 'Продать' }}{% endblock %}
+{% block body %}
+<div class="narrow box">
+  <h1>{{ 'Изменить товар' if it else 'Выставить товар' }}</h1>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label>Категория<select name="category" required>
+      {% set sel = form.get('category') or (it.category if it) %}
+      {% for k, v in CATEGORIES.items() %}<option value="{{ k }}" {{ 'selected' if sel == k }}>{{ v[0] }}: {{ v[1] }}</option>{% endfor %}
+    </select></label>
+    <label>Название<input name="title" required minlength="5" maxlength="80" value="{{ form.get('title', it.title if it else '') }}" placeholder="Перманент Kitsune подарком"></label>
+    <label>Описание<textarea name="description" required minlength="10" maxlength="2000" rows="5" placeholder="Что получит покупатель, как и за сколько времени передашь">{{ form.get('description', it.description if it else '') }}</textarea></label>
+    <div class="two">
+      <label>Цена, ₸<input name="price" id="price" required inputmode="numeric" pattern="[0-9 ]+" value="{{ form.get('price', it.price // 100 if it else '') }}" placeholder="от {{ min_price }}"></label>
+      <label>Количество<input name="stock" type="number" min="0" max="999" required value="{{ form.get('stock', it.stock if it else 1) }}"></label>
+    </div>
+    <p class="muted" id="net">Комиссия площадки {{ FEE }}% берётся только с состоявшейся продажи.</p>
+    <label>Фото (JPG, PNG, WEBP до 5 МБ)<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+    <p class="safe">Для аккаунтов: логин и пароль не пиши в описании. Передай их покупателю в чате заказа после оплаты.</p>
+    <button class="btn wide">{{ 'Сохранить' if it else 'Опубликовать' }}</button>
+  </form>
+</div>
+{% endblock %}
+{% block script %}<script>
+const p = document.getElementById('price'), net = document.getElementById('net');
+p.addEventListener('input', () => {
+  const v = parseInt(p.value.replace(/\s/g, ''), 10);
+  if (v > 0) net.textContent = `Ты получишь ${(v * (100 - {{ FEE }}) / 100).toLocaleString('ru-RU')} ₸, комиссия ${(v * {{ FEE }} / 100).toLocaleString('ru-RU')} ₸`;
+});
+</script>{% endblock %}

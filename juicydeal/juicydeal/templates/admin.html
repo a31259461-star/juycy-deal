@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Админка{% endblock %}
+{% macro btn(what, key, decision, label, cls='', ask='Точно?') %}
+<form method="post" action="{{ url_for('admin_act', what=what, key=key, decision=decision) }}" data-confirm="{{ ask }}" class="inline">
+  <input type="hidden" name="csrf" value="{{ csrf() }}"><button class="btn small {{ cls }}">{{ label }}</button></form>
+{% endmacro %}
+{% block body %}
+<h1>Админка</h1>
+<div class="stats">
+  <div class="stat mango"><small>Заработано комиссией</small><b>{{ revenue|tg }}</b></div>
+  <div class="stat"><small>Заморожено в сделках</small><b>{{ frozen|tg }}</b></div>
+  <div class="stat"><small>На балансах людей</small><b>{{ balances|tg }}</b></div>
+</div>
+<h2>Споры ({{ disputes|length }})</h2>
+{% for o in disputes %}<a class="row" href="{{ url_for('order', oid=o.id) }}"><div><b>№{{ o.id }} · {{ o.title }}</b><small>{{ o.dispute_reason }}</small></div><b>{{ o.price|tg }}</b></a>{% else %}<p class="muted">Споров нет.</p>{% endfor %}
+<h2>Пополнения</h2>
+{% for t in topups %}<div class="row"><div><b>{{ t.username }} · {{ t.amount|tg }}</b><small>{{ t.note }} · {{ t.created_at|when }}</small></div>
+  <div>{{ btn('topup', t.id, 'yes', 'Деньги пришли', 'leaf', 'Проверил в банке, что деньги пришли?') }}{{ btn('topup', t.id, 'no', 'Отклонить', 'ghost') }}</div></div>
+{% else %}<p class="muted">Нет заявок.</p>{% endfor %}
+<h2>Выводы</h2>
+{% for w in withdrawals %}<div class="row"><div><b>{{ w.username }} · {{ w.amount|tg }}</b><small>{{ w.details }}</small></div>
+  <div>{{ btn('withdraw', w.id, 'yes', 'Я отправил', 'leaf', 'Деньги точно отправлены?') }}{{ btn('withdraw', w.id, 'no', 'Отклонить', 'ghost') }}</div></div>
+{% else %}<p class="muted">Нет заявок.</p>{% endfor %}
+<h2>Реквизиты для пополнения</h2>
+<form method="post" action="{{ url_for('admin_settings') }}" class="box"><input type="hidden" name="csrf" value="{{ csrf() }}">
+  <textarea name="payment_info" rows="3" maxlength="600" placeholder="Переведи на Kaspi: номер, имя получателя">{{ payment_info }}</textarea><button class="btn small">Сохранить</button></form>
+<h2>Пользователи</h2>
+{% for u in users %}<div class="row"><div><b>{{ u.username }}{{ ' · админ' if u.is_admin }}{{ ' · бан' if u.banned }}</b><small>баланс {{ u.balance|tg }}</small></div>
+  {% if not u.is_admin %}{% if u.banned %}{{ btn('user', u.id, 'unban', 'Разбанить', 'ghost') }}{% else %}{{ btn('user', u.id, 'ban', 'Забанить', 'danger') }}{% endif %}{% endif %}</div>{% endfor %}
+{% endblock %}
